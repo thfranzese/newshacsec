@@ -187,7 +187,24 @@ export async function generateSummaryByPostId({
     return ok(post);
   }
 
-  const { summary } = await AiService.summarizeText(context, plainText);
+  let summary: string;
+  try {
+    ({ summary } = await AiService.summarizeText(context, plainText));
+  } catch (error) {
+    if (error instanceof AiService.AiBudgetExceededError) {
+      // Publishing must continue when the free AI allowance is exhausted.
+      // The summary can be generated manually or on the next UTC day.
+      console.warn(
+        JSON.stringify({
+          message: "post_summary_skipped_daily_ai_budget",
+          postId: post.id,
+          resetAt: error.resetAt,
+        }),
+      );
+      return ok(stripPublicContentJson(post));
+    }
+    throw error;
+  }
 
   const updatedPost = await PostRepo.updatePost(context.db, post.id, {
     summary,
