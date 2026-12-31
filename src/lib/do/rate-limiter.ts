@@ -7,14 +7,40 @@ interface BucketState {
   lastRefill: number;
 }
 
+interface DailyBudgetState {
+  day: string;
+  used: number;
+  requests: number;
+}
+
 export type RateLimitOptions = {
   capacity: number;
   interval: Duration;
   cost?: number;
 };
 
+export type DailyBudgetOptions = {
+  limit: number;
+  cost: number;
+  maxRequests: number;
+};
+
+export type DailyBudgetResult = {
+  allowed: boolean;
+  usedNeurons: number;
+  remainingNeurons: number;
+  requests: number;
+  remainingRequests: number;
+  resetAt: string;
+  retryAfterMs: number;
+  reason?: "DAILY_NEURON_BUDGET_EXCEEDED" | "DAILY_REQUEST_LIMIT_EXCEEDED" | "COST_EXCEEDS_DAILY_BUDGET";
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
 export class RateLimiter extends DurableObject {
   private state: BucketState;
+  private dailyBudget: DailyBudgetState;
   private CLEANUP_INTERVAL = ms("7d");
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -23,11 +49,22 @@ export class RateLimiter extends DurableObject {
       tokens: 0,
       lastRefill: 0,
     };
+    this.dailyBudget = {
+      day: "",
+      used: 0,
+      requests: 0,
+    };
 
     ctx.blockConcurrencyWhile(async () => {
-      const stored = await ctx.storage.get<BucketState>("bucket");
-      if (stored) {
-        this.state = stored;
+      const [storedBucket, storedDailyBudget] = await Promise.all([
+        ctx.storage.get<BucketState>("bucket"),
+        ctx.storage.get<DailyBudgetState>("daily-budget"),
+      ]);
+      if (storedBucket) {
+        this.state = storedBucket;
+      }
+      if (storedDailyBudget) {
+        this.dailyBudget = storedDailyBudget;
       }
     });
   }
@@ -82,6 +119,90 @@ export class RateLimiter extends DurableObject {
     return {
       allowed: true,
       remaining: Math.floor(this.state.tokens),
+      retryAfterMs: 0,
+    };
+  }
+
+  /**
+   * Atomically reserve an estimated amount from a fixed UTC-day budget.
+   * This is deliberately separate from the token bucket used by request throttles.
+   * The caller must reserve before making a paid/limited upstream inference call.
+   */
+  checkDailyBudget({
+    limit,
+    cost,
+    maxRequests,
+  }: DailyBudgetOptions): DailyBudgetResult {
+    if (
+      !Number.isSafeInteger(limit) ||
+      !Number.isSafeInteger(cost) ||
+      !Number.isSafeInteger(maxRequests) ||
+      limit <= 0 ||
+      cost <= 0 ||
+      maxRequests <= 0
+    ) {
+      throw new Error("Invalid daily budget configuration");
+    }
+
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    const resetAtMs = Date.parse(`${day}T00:00:00.000Z`) + DAY_MS;
+    const resetAt = new Date(resetAtMs).toISOString();
+    const retryAfterMs = Math.max(0, resetAtMs - now);
+
+    // Cloudflare Workers AI's free allocation resets at 00:00 UTC.
+    if (this.dailyBudget.day !== day) {
+      this.dailyBudget = { day, used: 0, requests: 0 };
+    }
+
+    const base = {
+      usedNeurons: this.dailyBudget.used,
+      remainingNeurons: Math.max(0, limit - this.dailyBudget.used),
+      requests: this.dailyBudget.requests,
+      remainingRequests: Math.max(0, maxRequests - this.dailyBudget.requests),
+      resetAt,
+      retryAfterMs,
+    };
+
+    if (cost > limit) {
+      return {
+        ...base,
+        allowed: false,
+        reason: "COST_EXCEEDS_DAILY_BUDGET",
+      };
+    }
+
+    if (this.dailyBudget.requests >= maxRequests) {
+      return {
+        ...base,
+        allowed: false,
+        reason: "DAILY_REQUEST_LIMIT_EXCEEDED",
+      };
+    }
+
+    if (this.dailyBudget.used + cost > limit) {
+      return {
+        ...base,
+        allowed: false,
+        reason: "DAILY_NEURON_BUDGET_EXCEEDED",
+      };
+    }
+
+    // Update in-memory state before yielding so concurrent RPC calls serialize
+    // against the same reservation rather than oversubscribing the daily budget.
+    this.dailyBudget.used += cost;
+    this.dailyBudget.requests += 1;
+    this.ctx.waitUntil(
+      this.ctx.storage.put("daily-budget", { ...this.dailyBudget }),
+    );
+
+    return {
+      allowed: true,
+      usedNeurons: this.dailyBudget.used,
+      remainingNeurons: Math.max(0, limit - this.dailyBudget.used),
+      requests: this.dailyBudget.requests,
+      remainingRequests: Math.max(0, maxRequests - this.dailyBudget.requests),
+      resetAt,
       retryAfterMs: 0,
     };
   }
