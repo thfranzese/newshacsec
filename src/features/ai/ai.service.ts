@@ -17,9 +17,11 @@ export const TEXT_MODEL = "@cf/zai-org/glm-4.7-flash" satisfies WorkersAITextMod
 export const AI_DAILY_NEURON_BUDGET = 5_000;
 export const AI_DAILY_MAX_REQUESTS = 30;
 const AI_BUDGET_DO_NAME = "workers-ai-daily-free-budget-v1";
-const CHARS_PER_ESTIMATED_TOKEN = 3.5;
-const ESTIMATED_NEURONS_PER_TOKEN = 0.08;
-const PROMPT_OVERHEAD_TOKENS = 128;
+// Conservative reservation: UTF-16 length x 4 bounds UTF-8 bytes; include
+// system instructions, schema and provider framing. Pricing can change.
+const MAX_INPUT_NEURONS_PER_TOKEN = 0.006;
+const MAX_OUTPUT_NEURONS_PER_TOKEN = 0.04;
+const PROMPT_OVERHEAD_TOKENS = 2_048;
 
 const MAX_COMMENT_CHARS = 4_000;
 const MAX_CONTEXT_CHARS = 2_000;
@@ -48,14 +50,12 @@ function estimateNeuronReservation(
   inputChars: number,
   maxOutputTokens: number,
 ): number {
-  const estimatedInputTokens = Math.ceil(
-    inputChars / CHARS_PER_ESTIMATED_TOKEN,
-  );
+  const estimatedInputTokens = inputChars * 4 + PROMPT_OVERHEAD_TOKENS;
   return Math.max(
     25,
     Math.ceil(
-      (estimatedInputTokens + maxOutputTokens + PROMPT_OVERHEAD_TOKENS) *
-        ESTIMATED_NEURONS_PER_TOKEN,
+      1.25 * (estimatedInputTokens * MAX_INPUT_NEURONS_PER_TOKEN +
+        maxOutputTokens * MAX_OUTPUT_NEURONS_PER_TOKEN),
     ),
   );
 }
@@ -128,6 +128,9 @@ export async function moderateComment(
     thread?: { isReply: boolean; rootComment?: string; replyToComment?: string };
   },
 ): Promise<ModerationResult> {
+  if (content.comment.length > MAX_COMMENT_CHARS) {
+    return { safe: false, reason: "Comentário longo: revisão manual necessária." };
+  }
   const comment = clip(content.comment, MAX_COMMENT_CHARS);
   const title = clip(content.post.title, 300);
   const summary = clip(content.post.summary, MAX_CONTEXT_CHARS);
@@ -153,6 +156,7 @@ export async function moderateComment(
   const workersAI = createWorkersAI({ binding: context.env.AI });
   const result = await generateText({
     model: workersAI(TEXT_MODEL),
+    maxRetries: 0,
     temperature: 0,
     maxOutputTokens: 180,
     messages: [
@@ -207,6 +211,7 @@ export async function summarizeText(context: { env: Env }, text: string) {
   const workersAI = createWorkersAI({ binding: context.env.AI });
   const result = await generateText({
     model: workersAI(TEXT_MODEL),
+    maxRetries: 0,
     temperature: 0.2,
     maxOutputTokens: 160,
     messages: [
@@ -229,7 +234,7 @@ export async function generateTags(
   const title = clip(content.title, 300);
   const summary = clip(content.summary, 1_000);
   const source = clip(content.content, MAX_TAG_INPUT_CHARS);
-  const existingTagsJson = JSON.stringify(existingTags.slice(0, 100));
+  const existingTagsJson = JSON.stringify(existingTags.slice(0, 100).map((tag) => clip(tag, 48)));
 
   await reserveAiBudget(
     context.env,
@@ -241,6 +246,7 @@ export async function generateTags(
   const workersAI = createWorkersAI({ binding: context.env.AI });
   const result = await generateText({
     model: workersAI(TEXT_MODEL),
+    maxRetries: 0,
     temperature: 0,
     maxOutputTokens: 120,
     messages: [
