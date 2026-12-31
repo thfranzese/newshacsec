@@ -40,7 +40,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class RateLimiter extends DurableObject {
   private state: BucketState;
-  private dailyBudget: DailyBudgetState;
   private CLEANUP_INTERVAL = ms("7d");
 
   constructor(ctx: DurableObjectState, env: Env) {
@@ -49,22 +48,10 @@ export class RateLimiter extends DurableObject {
       tokens: 0,
       lastRefill: 0,
     };
-    this.dailyBudget = {
-      day: "",
-      used: 0,
-      requests: 0,
-    };
-
     ctx.blockConcurrencyWhile(async () => {
-      const [storedBucket, storedDailyBudget] = await Promise.all([
-        ctx.storage.get<BucketState>("bucket"),
-        ctx.storage.get<DailyBudgetState>("daily-budget"),
-      ]);
+      const storedBucket = await ctx.storage.get<BucketState>("bucket");
       if (storedBucket) {
         this.state = storedBucket;
-      }
-      if (storedDailyBudget) {
-        this.dailyBudget = storedDailyBudget;
       }
     });
   }
@@ -128,11 +115,11 @@ export class RateLimiter extends DurableObject {
    * This is deliberately separate from the token bucket used by request throttles.
    * The caller must reserve before making a paid/limited upstream inference call.
    */
-  checkDailyBudget({
+  async checkDailyBudget({
     limit,
     cost,
     maxRequests,
-  }: DailyBudgetOptions): DailyBudgetResult {
+  }: DailyBudgetOptions): Promise<DailyBudgetResult> {
     if (
       !Number.isSafeInteger(limit) ||
       !Number.isSafeInteger(cost) ||
@@ -150,61 +137,43 @@ export class RateLimiter extends DurableObject {
     const resetAt = new Date(resetAtMs).toISOString();
     const retryAfterMs = Math.max(0, resetAtMs - now);
 
-    // Cloudflare Workers AI's free allocation resets at 00:00 UTC.
-    if (this.dailyBudget.day !== day) {
-      this.dailyBudget = { day, used: 0, requests: 0 };
-    }
+    // Persist the reservation atomically before allowing the upstream call.
+    // If storage is unavailable the RPC rejects and the inference is not made.
+    return this.ctx.storage.transaction<DailyBudgetResult>(async (txn) => {
+      const stored = await txn.get<DailyBudgetState>("daily-budget");
+      const budget =
+        stored?.day === day ? stored : { day, used: 0, requests: 0 };
 
-    const base = {
-      usedNeurons: this.dailyBudget.used,
-      remainingNeurons: Math.max(0, limit - this.dailyBudget.used),
-      requests: this.dailyBudget.requests,
-      remainingRequests: Math.max(0, maxRequests - this.dailyBudget.requests),
-      resetAt,
-      retryAfterMs,
-    };
-
-    if (cost > limit) {
-      return {
-        ...base,
-        allowed: false,
-        reason: "COST_EXCEEDS_DAILY_BUDGET",
+      const base = {
+        usedNeurons: budget.used,
+        remainingNeurons: Math.max(0, limit - budget.used),
+        requests: budget.requests,
+        remainingRequests: Math.max(0, maxRequests - budget.requests),
+        resetAt,
+        retryAfterMs,
       };
-    }
+      if (cost > limit) {
+        return { ...base, allowed: false, reason: "COST_EXCEEDS_DAILY_BUDGET" };
+      }
+      if (budget.requests >= maxRequests) {
+        return { ...base, allowed: false, reason: "DAILY_REQUEST_LIMIT_EXCEEDED" };
+      }
+      if (budget.used + cost > limit) {
+        return { ...base, allowed: false, reason: "DAILY_NEURON_BUDGET_EXCEEDED" };
+      }
 
-    if (this.dailyBudget.requests >= maxRequests) {
+      const next = { day, used: budget.used + cost, requests: budget.requests + 1 };
+      await txn.put("daily-budget", next);
       return {
-        ...base,
-        allowed: false,
-        reason: "DAILY_REQUEST_LIMIT_EXCEEDED",
+        allowed: true,
+        usedNeurons: next.used,
+        remainingNeurons: limit - next.used,
+        requests: next.requests,
+        remainingRequests: maxRequests - next.requests,
+        resetAt,
+        retryAfterMs: 0,
       };
-    }
-
-    if (this.dailyBudget.used + cost > limit) {
-      return {
-        ...base,
-        allowed: false,
-        reason: "DAILY_NEURON_BUDGET_EXCEEDED",
-      };
-    }
-
-    // Update in-memory state before yielding so concurrent RPC calls serialize
-    // against the same reservation rather than oversubscribing the daily budget.
-    this.dailyBudget.used += cost;
-    this.dailyBudget.requests += 1;
-    this.ctx.waitUntil(
-      this.ctx.storage.put("daily-budget", { ...this.dailyBudget }),
-    );
-
-    return {
-      allowed: true,
-      usedNeurons: this.dailyBudget.used,
-      remainingNeurons: Math.max(0, limit - this.dailyBudget.used),
-      requests: this.dailyBudget.requests,
-      remainingRequests: Math.max(0, maxRequests - this.dailyBudget.requests),
-      resetAt,
-      retryAfterMs: 0,
-    };
+    });
   }
 
   // 清理不活跃的数据
