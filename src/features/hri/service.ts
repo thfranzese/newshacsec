@@ -1,5 +1,5 @@
 import { DOMParser } from "linkedom";
-import { canonicalUrl, normalize, relation, topics } from "./engine";
+import { canonicalUrl, freshness, normalize, relation, topics } from "./engine";
 const SOURCES = [
   { name:"Cloudflare Blog", url:"https://blog.cloudflare.com/rss/", host:"blog.cloudflare.com" },
   { name:"Google Security Blog", url:"https://security.googleblog.com/feeds/posts/default?alt=rss", host:"security.googleblog.com" },
@@ -75,10 +75,15 @@ export async function collect(db:D1Database) {
 }
 export async function overview(db:D1Database) {
   const [runs,rows,totals,updates]=await Promise.all([
-    db.prepare("SELECT * FROM hacsec_hri_runs ORDER BY slot DESC LIMIT 10").all(),
+    db.prepare("SELECT * FROM hacsec_hri_runs ORDER BY slot DESC LIMIT 10").all<{scanned:number;accepted:number;duplicates:number;related:number;updates:number;irrelevant:number;errors_json:string;finished_at:number|null}>(),
     db.prepare("SELECT id,title,summary,source,canonical_url,published_at,topics_json,dedup_status,related_ref,status,hri FROM hacsec_hri_candidates ORDER BY created_at DESC LIMIT 50").all<{id:number;title:string;summary:string;source:string;canonical_url:string;published_at:string|null;topics_json:string;dedup_status:string;related_ref:string|null;status:string;hri:number|null}>(),
     db.prepare("SELECT status,COUNT(*) AS count,AVG(hri) AS avg_hri FROM hacsec_hri_candidates GROUP BY status").all<{status:string;count:number;avg_hri:number|null}>(),
     db.prepare("SELECT COUNT(*) AS count FROM hacsec_hri_updates WHERE status='PENDING'").first<{count:number}>()
   ]);
-  return {runs:runs.results,rows:rows.results,totals:totals.results,pendingUpdates:updates?.count??0};
+  const completed=runs.results.filter(r=>r.finished_at!==null);
+  const totals10=completed.reduce((a,r)=>({scanned:a.scanned+r.scanned,duplicates:a.duplicates+r.duplicates,accepted:a.accepted+r.accepted,related:a.related+r.related,updates:a.updates+r.updates}),{scanned:0,duplicates:0,accepted:0,related:0,updates:0});
+  const percent=(n:number,d:number)=>d?Math.round(1000*n/d)/10:null;
+  const metrics={...totals10,duplicateRate:percent(totals10.duplicates,totals10.scanned),relatedRate:percent(totals10.related,totals10.accepted),acceptanceRate:percent(totals10.accepted,totals10.scanned)};
+  const triaged=rows.results.map(r=>{const matching=JSON.parse(r.topics_json) as string[];const fresh=freshness(r.published_at);return {...r,triage:Math.min(100,matching.length*15+((fresh??0)*0.4)),freshness:fresh};}).sort((a,b)=>Number(a.status!=="PENDING"&&a.status!=="RELATED_REVIEW")-Number(b.status!=="PENDING"&&b.status!=="RELATED_REVIEW")||b.triage-a.triage);
+  return {runs:runs.results,rows:triaged,totals:totals.results,pendingUpdates:updates?.count??0,metrics};
 }
