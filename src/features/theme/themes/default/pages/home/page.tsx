@@ -1,3 +1,4 @@
+import { Link } from "@tanstack/react-router";
 import { useMemo } from "react";
 import { useViewCounts } from "@/features/pageview/queries";
 import type { HomePageProps } from "@/features/theme/contract/pages";
@@ -28,30 +29,18 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
     useViewCounts(allSlugs);
 
   return (
-    <div className="flex flex-col w-full max-w-3xl mx-auto px-6 md:px-0 py-12 md:py-20 space-y-20">
-      {/* Intro Section */}
-      <section className="space-y-8">
-        <header className="space-y-6">
-          <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground flex items-center gap-4">
-            Proof Above Promise.
-          </h1>
-
-          <div className="space-y-4 max-w-2xl text-base md:text-lg text-muted-foreground font-light leading-relaxed">
-            <p>
-              Cybersecurity intelligence, research and evidence. From confirmed exposure to verified remediation.
-            </p>
-          </div>
-        </header>
-
-      </section>
-
-      {/* Selected Posts */}
-      <section className="space-y-10">
-        <h2 className="text-xl font-serif font-medium text-foreground tracking-tight flex items-center gap-2">
+    <div className="flex flex-col w-full max-w-3xl mx-auto px-6 md:px-0 pt-8 pb-12 md:pt-12 md:pb-16">
+      {/* Editorial index */}
+      <section aria-labelledby="latest-posts" className="space-y-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-4 border-b border-border pb-5">
+          <h1 id="latest-posts" className="text-3xl md:text-4xl font-serif font-medium tracking-tight">
           {m.home_latest_posts()}
-        </h2>
+        </h1>
+          <Link to="/posts" className="text-xs font-medium tracking-wide text-muted-foreground hover:text-foreground transition-colors">{m.home_view_all_posts()} <span aria-hidden="true">↗</span></Link>
+        </div>
 
-        <div className="space-y-8">
+        <div>
+          {displayPosts.length === 0 && <p className="py-10 text-sm text-muted-foreground">{m.posts_no_posts()}</p>}
           {displayPosts.map((post) => (
             <PostItem
               key={post.id}

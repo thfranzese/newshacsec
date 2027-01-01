@@ -1,4 +1,4 @@
-import { useRouteContext } from "@tanstack/react-router";
+import { Link, useRouteContext } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import type { PostsPageProps } from "@/features/theme/contract/pages";
 import { PostItem } from "@/features/theme/themes/default/components/post-item";
@@ -11,7 +11,6 @@ export function PostsPage({
   posts,
   tags,
   selectedTag,
-  onTagClick,
   hasNextPage,
   isFetchingNextPage,
   fetchNextPage,
@@ -59,8 +58,11 @@ export function PostsPage({
         </div>
 
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <button
-            onClick={() => onTagClick("")}
+          <Link
+            to="/posts"
+            search={{ tagName: undefined }}
+            replace
+            aria-current={!selectedTag ? "page" : undefined}
             className={cn(
               "text-sm font-mono transition-all duration-300 relative group",
               !selectedTag
@@ -75,12 +77,15 @@ export function PostsPage({
                 !selectedTag ? "w-full" : "w-0 group-hover:w-full",
               )}
             />
-          </button>
+          </Link>
 
           {visibleTags.map((tag) => (
-            <button
+            <Link
               key={tag.id}
-              onClick={() => onTagClick(tag.name)}
+              to="/posts"
+              search={{ tagName: selectedTag === tag.name ? undefined : tag.name }}
+              replace
+              aria-current={selectedTag === tag.name ? "page" : undefined}
               className={cn(
                 "text-sm font-mono transition-all duration-300 relative group flex items-baseline gap-1.5",
                 selectedTag === tag.name
@@ -100,7 +105,7 @@ export function PostsPage({
                     : "w-0 group-hover:w-full",
                 )}
               />
-            </button>
+            </Link>
           ))}
 
           {hasMoreTags && (
@@ -142,7 +147,7 @@ export function PostsPage({
             </span>
           </div>
         ) : hasNextPage ? (
-          <div className="h-px w-24 bg-border/40"></div>
+          <button type="button" onClick={() => void fetchNextPage()} className="border border-border px-5 py-3 text-sm hover:bg-muted">{m.common_show_more()}</button>
         ) : posts.length > 0 ? (
           <div className="flex items-center gap-4 text-muted-foreground/20">
             <span className="h-px w-12 bg-current" />

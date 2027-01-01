@@ -23,10 +23,16 @@ interface Params {
 
 export class PostProcessWorkflow extends WorkflowEntrypoint<Env, Params> {
   async run(event: WorkflowEvent<Params>, step: WorkflowStep) {
-    const { postId, isPublished } = event.payload;
+    const raw: unknown = event.payload;
+    const payload: unknown = typeof raw === "string" ? JSON.parse(raw) : raw;
+    if (!payload || typeof payload !== "object") throw new Error("Invalid post process payload");
+    const candidate = payload as Partial<Params>;
+    if (typeof candidate.postId !== "number" || !Number.isSafeInteger(candidate.postId) || candidate.postId <= 0 || typeof candidate.isPublished !== "boolean") throw new Error("Invalid post process parameters");
+    const { postId, isPublished } = candidate;
+    const normalized = { ...event, payload: candidate as Params };
 
     if (isPublished) {
-      await this.handlePublish(event, step, postId);
+      await this.handlePublish(normalized, step, postId);
     } else {
       await this.handleUnpublish(step, postId);
     }

@@ -167,10 +167,10 @@ export async function bumpVersion(
     ),
   );
 
-  let next = 1;
+  let next = 2;
   if (current) {
     const parsed = Number.parseInt(current);
-    if (!Number.isNaN(parsed)) {
+    if (Number.isSafeInteger(parsed) && parsed >= 1) {
       next = parsed + 1;
     }
   }
