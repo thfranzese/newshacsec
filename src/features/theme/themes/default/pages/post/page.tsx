@@ -1,4 +1,4 @@
-import { Link, useNavigate } from "@tanstack/react-router";
+import { ClientOnly, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, ArrowUp, Pencil, Share2, Sparkles } from "lucide-react";
 import { Suspense, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -155,6 +155,13 @@ export function PostPage({ post }: PostPageProps) {
           </main>
         </div>
 
+        <aside className="border-y border-border/50 py-6 md:py-8 flex flex-wrap items-center justify-between gap-4" aria-label={m.hacsec_cta_title()}>
+          <div className="max-w-md">
+            <p className="font-serif text-lg font-medium">{m.hacsec_cta_title()}</p>
+            <p className="text-sm text-muted-foreground !mt-1">{m.hacsec_cta_body()}</p>
+          </div>
+          <a href="https://hacsec.com/en/company/?utm_source=hacsec_news&amp;utm_medium=referral&amp;utm_campaign=editorial" className="text-sm font-medium underline underline-offset-4 hover:text-foreground">{m.hacsec_cta_link()} <span aria-hidden="true">↗</span></a>
+        </aside>
         {/* Related Posts */}
         <div className="pt-24 border-t border-border/40">
           <Suspense fallback={<RelatedPostsSkeleton />}>

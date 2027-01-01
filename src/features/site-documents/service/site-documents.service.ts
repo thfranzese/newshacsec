@@ -115,11 +115,6 @@ export async function buildSitemapXml(env: Env) {
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
   </url>
-  <url>
-    <loc>https://${env.DOMAIN}/friend-links</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
-  </url>
   ${posts
     .map((post) => {
       const lastModifiedAt = formatDate(post.updatedAt, [

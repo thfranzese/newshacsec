@@ -20,11 +20,11 @@ export const PostItem = memo(
         <Link
           to="/post/$slug"
           params={{ slug: post.slug }}
-          className="block py-8 md:py-10 transition-all duration-300 hover:pl-4"
+          className="block py-6 md:py-8 rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4"
         >
           <div className="flex flex-col gap-3">
             {/* Metadata Row */}
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-mono text-muted-foreground/60 tracking-wider">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs font-mono text-muted-foreground tracking-wider">
               <time
                 dateTime={post.publishedAt?.toISOString()}
                 className="whitespace-nowrap"
@@ -40,7 +40,7 @@ export const PostItem = memo(
                     {post.tags.map((tag) => (
                       <span
                         key={tag.id}
-                        className="text-muted-foreground/60 whitespace-nowrap"
+                        className="text-muted-foreground whitespace-nowrap"
                       >
                         #{tag.name}
                       </span>
@@ -52,7 +52,7 @@ export const PostItem = memo(
               {isLoadingViews ? (
                 <>
                   <span className="opacity-30">/</span>
-                  <span className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground/60">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
                     <Eye size={12} />
                     <Skeleton className="h-3 w-12 rounded bg-muted-foreground/20" />
                   </span>
@@ -60,7 +60,7 @@ export const PostItem = memo(
               ) : views !== undefined ? (
                 <>
                   <span className="opacity-30">/</span>
-                  <span className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground/60">
+                  <span className="flex items-center gap-1.5 whitespace-nowrap text-muted-foreground">
                     <Eye size={12} />
                     {m.post_views_count({ count: views })}
                   </span>
@@ -69,7 +69,7 @@ export const PostItem = memo(
             </div>
 
             <h3
-              className="text-2xl md:text-3xl font-serif font-medium text-foreground group-hover:text-foreground/70 transition-colors duration-300 flex items-center gap-3"
+              className="text-2xl md:text-3xl font-serif font-medium text-foreground group-hover:text-foreground transition-colors duration-200 flex items-center gap-3"
               style={{ viewTransitionName: `post-title-${post.slug}` }}
             >
               {pinned && (
@@ -82,7 +82,7 @@ export const PostItem = memo(
               <span className="line-clamp-2">{post.title}</span>
             </h3>
 
-            <p className="text-muted-foreground font-light leading-relaxed max-w-2xl line-clamp-2 text-sm md:text-base font-sans mt-1 group-hover:text-muted-foreground/80">
+            <p className="text-muted-foreground font-normal leading-relaxed max-w-2xl line-clamp-2 text-sm md:text-base font-sans mt-1 group-hover:text-muted-foreground/80">
               {post.summary}
             </p>
           </div>

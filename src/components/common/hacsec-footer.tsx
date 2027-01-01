@@ -1,3 +1,4 @@
+import { m } from "@/paraglide/messages";
 import { Globe, Instagram, Mail, Rss } from "lucide-react";
 import { XIcon } from "@/components/common/brand-icon";
 
@@ -20,10 +21,10 @@ export function HacsecFooter() {
       <div className="mx-auto flex max-w-3xl flex-col items-center gap-5 md:flex-row md:justify-between">
         <div className="space-y-1 text-center text-[11px] leading-relaxed md:text-left">
           <p><a href="https://hacsec.com" className="font-medium hover:underline">HACSEC</a> · CNPJ 21.758.793/0001-82</p>
-          <a href="https://hacsec.com/en/company/" className="hover:underline">About HACSEC</a>
+          <a href="https://hacsec.com/en/company/" className="hover:underline">{m.hacsec_about()}</a>
           <p>© 2026 HACSEC · All rights reserved.</p>
         </div>
-        <nav aria-label="HACSEC social links" className="flex flex-wrap items-center justify-center gap-2">
+        <nav aria-label={m.hacsec_social()} className="flex flex-wrap items-center justify-center gap-2">
           {links.map(({href,label,icon}) => (
             <a key={label} href={href} aria-label={label} title={label}
               target={href.startsWith("https:") ? "_blank" : undefined}

@@ -43,7 +43,7 @@ export function MobileMenu({
         {/* Header */}
         <div className="flex justify-between items-center">
           <div className="flex flex-col">
-            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
+            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[104px] sm:w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
           </div>
           <Button
             variant="ghost"

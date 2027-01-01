@@ -53,7 +53,7 @@ export const Route = createFileRoute("/_public/post/$slug")({
     return {
       meta: [
         {
-          title: post?.title,
+          title: post ? `${post.title} | HACSEC News` : "HACSEC News",
         },
         {
           name: "description",
@@ -62,6 +62,10 @@ export const Route = createFileRoute("/_public/post/$slug")({
         { property: "og:title", content: post?.title ?? "" },
         { property: "og:description", content: post?.summary ?? "" },
         { property: "og:type", content: "article" },
+        { property: "og:site_name", content: "HACSEC News" },
+        { name: "twitter:card", content: "summary" },
+        { name: "twitter:title", content: post?.title ?? "" },
+        { name: "twitter:description", content: post?.summary ?? "" },
         { property: "og:url", content: canonicalHref },
       ],
       links: [canonicalLink(canonicalHref)],

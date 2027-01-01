@@ -16,7 +16,7 @@ export const Route = createFileRoute("/_public")({
   }),
   component: PublicLayout,
   headers: () => {
-    return CACHE_CONTROL.public;
+    return { ...CACHE_CONTROL.private, Vary: "Cookie, Accept-Language" };
   },
   head: ({ loaderData }) => ({
     links: (loaderData?.preloadImages ?? []).map((href) => ({
