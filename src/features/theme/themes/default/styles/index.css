@@ -330,3 +330,12 @@ mark {
 .default-theme h1, .default-theme h2, .default-theme h3 { text-wrap: balance; }
 .default-theme header nav a { letter-spacing: .12em; }
 .default-theme header nav a:hover { color: #D93700; }
+
+/* Reduce visual displacement without changing the editorial language. */
+@media (prefers-reduced-motion: reduce) {
+  .default-theme *, .default-theme *::before, .default-theme *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

@@ -37,7 +37,7 @@ export async function buildFeed(env: Env, executionCtx: ExecutionContext) {
       id: PostsTable.id,
       title: PostsTable.title,
       summary: PostsTable.summary,
-      contentJson: PostsTable.contentJson,
+      contentJson: PostsTable.publicContentJson,
       slug: PostsTable.slug,
       publishedAt: PostsTable.publishedAt,
       updatedAt: PostsTable.updatedAt,

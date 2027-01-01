@@ -35,7 +35,7 @@ export const Route = createFileRoute("/_public/posts")({
     ]);
 
     return {
-      title: m.posts_title(),
+      title: `${deps.tagName ? `${deps.tagName} — ` : ""}${m.posts_title()} | HACSEC News`,
       description: siteConfig.description,
       canonicalHref: buildCanonicalUrl(domain, "/posts", {
         tagName: deps.tagName,
@@ -68,7 +68,7 @@ function RouteComponent() {
     );
 
   const posts = useMemo(() => {
-    return data.pages.flatMap((page) => page.items);
+    return [...new Map(data.pages.flatMap((page) => page.items).map(post => [post.id, post] as const)).values()];
   }, [data]);
 
   const handleTagClick = (clickedTag: string) => {

@@ -38,8 +38,8 @@
         "local formattedCountEn = count: number"
       ],
       "match": {
-        "count=1": "{formattedCountEn} post",
-        "count=*": "{formattedCountEn} posts"
+        "count=1": "{formattedCountEn} artículo",
+        "count=*": "{formattedCountEn} artículos"
       }
     }
   ],
@@ -86,8 +86,8 @@
         "local formattedCountEn = count: number"
       ],
       "match": {
-        "count=1": "About {formattedCountEn} word",
-        "count=*": "About {formattedCountEn} words"
+        "count=1": "{formattedCountEn} palabra",
+        "count=*": "{formattedCountEn} palabras"
       }
     }
   ],
@@ -101,8 +101,8 @@
         "local formattedCountEn = count: number"
       ],
       "match": {
-        "count=1": "{formattedCountEn} minute",
-        "count=*": "{formattedCountEn} minutes"
+        "count=1": "{formattedCountEn} minuto",
+        "count=*": "{formattedCountEn} minutos"
       }
     }
   ],
@@ -113,8 +113,8 @@
         "local formattedCountEn = count: number"
       ],
       "match": {
-        "count=1": "{formattedCountEn} view",
-        "count=*": "{formattedCountEn} views"
+        "count=1": "{formattedCountEn} vista",
+        "count=*": "{formattedCountEn} vistas"
       }
     }
   ],

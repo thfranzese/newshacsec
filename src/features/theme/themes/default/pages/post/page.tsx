@@ -119,7 +119,7 @@ export function PostPage({ post }: PostPageProps) {
             </div>
           </aside>
 
-          <main className="max-w-none text-foreground leading-relaxed font-serif">
+          <div className="max-w-none text-foreground leading-relaxed font-serif">
             <ContentRenderer content={post.contentJson} />
 
             <footer className="mt-24 pt-8 border-t border-border/20 flex flex-col md:flex-row justify-between items-center gap-6">
@@ -152,7 +152,7 @@ export function PostPage({ post }: PostPageProps) {
                 />
               </Button>
             </footer>
-          </main>
+          </div>
         </div>
 
         <aside className="border-y border-border/50 py-6 md:py-8 flex flex-wrap items-center justify-between gap-4" aria-label={m.hacsec_cta_title()}>
@@ -160,7 +160,7 @@ export function PostPage({ post }: PostPageProps) {
             <p className="font-serif text-lg font-medium">{m.hacsec_cta_title()}</p>
             <p className="text-sm text-muted-foreground !mt-1">{m.hacsec_cta_body()}</p>
           </div>
-          <a href="https://hacsec.com/en/company/?utm_source=hacsec_news&amp;utm_medium=referral&amp;utm_campaign=editorial" className="text-sm font-medium underline underline-offset-4 hover:text-foreground">{m.hacsec_cta_link()} <span aria-hidden="true">↗</span></a>
+          <a href={`https://hacsec.com/en/company/?utm_source=hacsec_news&utm_medium=referral&utm_campaign=editorial&utm_content=${encodeURIComponent(post.slug)}`} className="text-sm font-medium underline underline-offset-4 hover:text-foreground">{m.hacsec_cta_link()} <span aria-hidden="true">↗</span></a>
         </aside>
         {/* Related Posts */}
         <div className="pt-24 border-t border-border/40">
