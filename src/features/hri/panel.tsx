@@ -13,7 +13,7 @@ export function HriPanel() {
   function select(id:number,url:string){
     const scores=Object.fromEntries(Object.keys(WEIGHTS).map(k=>[k,{score:0,reason:""}])) as Assessment;
     setSelected(id);
-    setReview(JSON.stringify({scores,penalties:[],gate:{verified:false,primarySources:[url],duplicate:false,confidential:false,falseInformation:false,socialOnly:false},decisionReason:"",eventAt:null,category:"",facts:"",impact:"",recommendations:""},null,2));
+    setReview(JSON.stringify({scores,penalties:[],gate:{verified:false,primarySources:[url],duplicate:false,confidential:false,falseInformation:false,socialOnly:false},decisionReason:"",novelty:"UNCERTAIN",newFacts:"",contentType:"NEWS",secondaryCategories:[],strategicLinks:[],brazilRelevance:"",verificationStatus:"UNVERIFIED",eventAt:null,category:"",facts:"",impact:"",recommendations:""},null,2));
   }
   return <section className="space-y-4 rounded-sm border border-border/40 p-5">
     <header className="flex flex-wrap items-center justify-between gap-4">

@@ -24,3 +24,9 @@ CREATE TABLE IF NOT EXISTS hacsec_hri_runs (
   updates INTEGER NOT NULL DEFAULT 0, irrelevant INTEGER NOT NULL DEFAULT 0,
   errors_json TEXT NOT NULL DEFAULT '[]'
 );
+
+CREATE TABLE IF NOT EXISTS hacsec_hri_reviews (
+  id TEXT PRIMARY KEY, candidate_id INTEGER NOT NULL REFERENCES hacsec_hri_candidates(id),
+  reviewer TEXT NOT NULL, assessment_json TEXT NOT NULL, created_at INTEGER NOT NULL DEFAULT (unixepoch())
+);
+CREATE INDEX IF NOT EXISTS hri_reviews_candidate_idx ON hacsec_hri_reviews(candidate_id,created_at);

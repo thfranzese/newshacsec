@@ -37,7 +37,7 @@ export async function collect(db:D1Database) {
           try {
             const get=(key:string)=>item.querySelector(key)?.textContent??"";
             const title=text(get("title")).slice(0,300);
-            const summary=text(new DOMParser().parseFromString("<body>"+(get("description")||get("summary")).slice(0,20000)+"</body>","text/html").textContent??"").slice(0,1500);
+            const summary=text(new DOMParser().parseFromString("<html><body>"+(get("description")||get("summary")).slice(0,20000)+"</body></html>","text/html").body.textContent??"").slice(0,1500);
             const url=canonicalUrl(item.querySelector('link[rel="alternate"]')?.getAttribute("href")||get("link")||item.querySelector("link")?.getAttribute("href")||"");
             if(!title||new URL(url).hostname!==source.host)throw new Error("Unexpected source URL");
             const published=date(get("pubDate")||get("published")); const updated=date(get("updated"));
