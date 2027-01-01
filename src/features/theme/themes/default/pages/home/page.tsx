@@ -1,10 +1,5 @@
-import { Link, useRouteContext } from "@tanstack/react-router";
-import { Terminal } from "lucide-react";
+import { useRouteContext } from "@tanstack/react-router";
 import { useMemo } from "react";
-import {
-  resolveSocialHref,
-  SOCIAL_PLATFORMS,
-} from "@/features/config/utils/social-platforms";
 import { useViewCounts } from "@/features/pageview/queries";
 import type { HomePageProps } from "@/features/theme/contract/pages";
 import { PostItem } from "@/features/theme/themes/default/components/post-item";
@@ -56,36 +51,6 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
           </div>
         </header>
 
-        <div className="flex items-center gap-6 text-muted-foreground">
-          {siteConfig.social
-            .filter((link) => link.url)
-            .map((link, i) => {
-              const preset =
-                link.platform !== "custom"
-                  ? SOCIAL_PLATFORMS[link.platform]
-                  : null;
-              const Icon = preset?.icon;
-              const label = preset?.label ?? link.label ?? "";
-              const href = resolveSocialHref(link.platform, link.url);
-
-              return (
-                <a
-                  key={`${link.platform}-${i}`}
-                  href={href}
-                  target={link.platform === "email" ? undefined : "_blank"}
-                  rel={link.platform === "email" ? undefined : "noreferrer"}
-                  className="hover:text-foreground transition-colors"
-                  aria-label={label}
-                >
-                  {Icon ? (
-                    <Icon size={20} strokeWidth={1.5} />
-                  ) : (
-                    <img src={link.icon} alt={label} className="w-5 h-5" />
-                  )}
-                </a>
-              );
-            })}
-        </div>
       </section>
 
       {/* Selected Posts */}
@@ -106,15 +71,6 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
           ))}
         </div>
 
-        <div className="pt-8">
-          <Link
-            to="/posts"
-            className="text-sm font-mono text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
-          >
-            <Terminal size={14} />
-            cd /posts
-          </Link>
-        </div>
       </section>
     </div>
   );
