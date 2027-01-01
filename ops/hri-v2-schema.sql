@@ -53,3 +53,17 @@ CREATE TABLE IF NOT EXISTS hacsec_hri_publication_intents (
  created_at INTEGER NOT NULL DEFAULT(unixepoch())
 );
 CREATE UNIQUE INDEX IF NOT EXISTS hri_v2_pending_intent ON hacsec_hri_publication_intents(event_id,language) WHERE state='REVIEW';
+
+CREATE TABLE IF NOT EXISTS hacsec_hri_registry_guard (
+ id INTEGER PRIMARY KEY CHECK(id=1), revision INTEGER NOT NULL DEFAULT 0, last_operation TEXT
+);
+INSERT OR IGNORE INTO hacsec_hri_registry_guard(id) VALUES(1);
+CREATE TABLE IF NOT EXISTS hacsec_hri_candidate_events (
+ candidate_id INTEGER PRIMARY KEY REFERENCES hacsec_hri_candidates(id), event_id TEXT NOT NULL REFERENCES hacsec_hri_events(id),
+ assessment_id TEXT NOT NULL REFERENCES hacsec_hri_v2_assessments(id), created_at INTEGER NOT NULL DEFAULT(unixepoch())
+);
+CREATE TABLE IF NOT EXISTS hacsec_hri_registry_audit (
+ operation_id TEXT PRIMARY KEY, event_id TEXT NOT NULL REFERENCES hacsec_hri_events(id),
+ candidate_id INTEGER NOT NULL REFERENCES hacsec_hri_candidates(id), reviewer TEXT NOT NULL,
+ details_json TEXT NOT NULL CHECK(json_valid(details_json)), created_at INTEGER NOT NULL DEFAULT(unixepoch())
+);
