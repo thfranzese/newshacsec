@@ -1,17 +1,10 @@
-import { Link, useRouteContext } from "@tanstack/react-router";
-import { Terminal } from "lucide-react";
 import { useMemo } from "react";
-import {
-  resolveSocialHref,
-  SOCIAL_PLATFORMS,
-} from "@/features/config/utils/social-platforms";
 import { useViewCounts } from "@/features/pageview/queries";
 import type { HomePageProps } from "@/features/theme/contract/pages";
 import { PostItem } from "@/features/theme/themes/default/components/post-item";
 import { m } from "@/paraglide/messages";
 
 export function HomePage({ posts, pinnedPosts }: HomePageProps) {
-  const { siteConfig } = useRouteContext({ from: "__root__" });
 
   const displayPosts = useMemo(() => {
     const pinned = (pinnedPosts ?? []).map((p) => ({ ...p, isPinned: true }));
@@ -40,52 +33,16 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
       <section className="space-y-8">
         <header className="space-y-6">
           <h1 className="text-4xl md:text-5xl font-serif font-medium tracking-tight text-foreground flex items-center gap-4">
-            {m.home_greeting()}{" "}
-            <span className="animate-wave origin-[70%_70%]">👋</span>
+            Proof Above Promise.
           </h1>
 
           <div className="space-y-4 max-w-2xl text-base md:text-lg text-muted-foreground font-light leading-relaxed">
             <p>
-              {m.home_intro_prefix()}{" "}
-              <span className="text-foreground font-medium">
-                {siteConfig.author}
-              </span>
-              {m.home_intro_separator()}
-              {siteConfig.description}
+              Cybersecurity intelligence, research and evidence. From confirmed exposure to verified remediation.
             </p>
           </div>
         </header>
 
-        <div className="flex items-center gap-6 text-muted-foreground">
-          {siteConfig.social
-            .filter((link) => link.url)
-            .map((link, i) => {
-              const preset =
-                link.platform !== "custom"
-                  ? SOCIAL_PLATFORMS[link.platform]
-                  : null;
-              const Icon = preset?.icon;
-              const label = preset?.label ?? link.label ?? "";
-              const href = resolveSocialHref(link.platform, link.url);
-
-              return (
-                <a
-                  key={`${link.platform}-${i}`}
-                  href={href}
-                  target={link.platform === "email" ? undefined : "_blank"}
-                  rel={link.platform === "email" ? undefined : "noreferrer"}
-                  className="hover:text-foreground transition-colors"
-                  aria-label={label}
-                >
-                  {Icon ? (
-                    <Icon size={20} strokeWidth={1.5} />
-                  ) : (
-                    <img src={link.icon} alt={label} className="w-5 h-5" />
-                  )}
-                </a>
-              );
-            })}
-        </div>
       </section>
 
       {/* Selected Posts */}
@@ -106,15 +63,6 @@ export function HomePage({ posts, pinnedPosts }: HomePageProps) {
           ))}
         </div>
 
-        <div className="pt-8">
-          <Link
-            to="/posts"
-            className="text-sm font-mono text-muted-foreground hover:text-foreground transition-colors flex items-center gap-2"
-          >
-            <Terminal size={14} />
-            cd /posts
-          </Link>
-        </div>
       </section>
     </div>
   );

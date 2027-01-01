@@ -96,8 +96,8 @@ mark {
   --tw-transition-duration: 0.3s;
 
   /* Awwwards Style Font Families */
-  --font-serif: "Noto Serif SC Variable", serif;
-  --font-sans: "Noto Sans SC Variable", system-ui, sans-serif;
+  --font-serif: Georgia, "Noto Serif SC Variable", serif;
+  --font-sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC Variable", sans-serif;
   --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
 
   /* Semantic Colors mapping to CSS variables */
@@ -324,3 +324,9 @@ mark {
   @apply relative scroll-mt-25;
   animation: highlight-flash 1.5s cubic-bezier(0.25, 0.46, 0.45, 0.94) forwards;
 }
+
+/* HACSEC editorial polish */
+.default-theme a:focus-visible { outline: 2px solid #D93700; outline-offset: 4px; }
+.default-theme h1, .default-theme h2, .default-theme h3 { text-wrap: balance; }
+.default-theme header nav a { letter-spacing: .12em; }
+.default-theme header nav a:hover { color: #D93700; }

@@ -1,4 +1,4 @@
-import { Link, useRouteContext } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { LogOut, UserIcon, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { NavOption, UserInfo } from "@/features/theme/contract/layouts";
@@ -19,7 +19,6 @@ export function MobileMenu({
   user,
   logout,
 }: MobileMenuProps) {
-  const { siteConfig } = useRouteContext({ from: "__root__" });
 
   return (
     <div
@@ -44,9 +43,7 @@ export function MobileMenu({
         {/* Header */}
         <div className="flex justify-between items-center">
           <div className="flex flex-col">
-            <span className="font-serif text-2xl font-bold tracking-tighter text-foreground">
-              [ {siteConfig.theme.default.navBarName} ]
-            </span>
+            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
           </div>
           <Button
             variant="ghost"

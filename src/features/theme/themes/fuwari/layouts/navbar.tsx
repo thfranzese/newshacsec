@@ -1,5 +1,5 @@
-import { Link, useRouteContext } from "@tanstack/react-router";
-import { Home, Menu, Search, UserIcon } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { Menu, Search, UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/common/theme-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -25,7 +25,6 @@ export function Navbar({
   isLoading,
   bannerHeightVh,
 }: NavbarProps) {
-  const { siteConfig } = useRouteContext({ from: "__root__" });
   const [isHidden, setIsHidden] = useState(false);
 
   useEffect(() => {
@@ -69,14 +68,7 @@ export function Navbar({
             to="/"
             className="fuwari-expand-animation rounded-lg h-13 px-5 font-bold active:scale-95 flex items-center"
           >
-            <Home
-              size={28}
-              strokeWidth={1.5}
-              className="text-(--fuwari-primary) mr-2 shrink-0"
-            />
-            <span className="text-(--fuwari-primary) text-base">
-              {siteConfig.title}
-            </span>
+            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">
