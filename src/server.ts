@@ -25,6 +25,11 @@ export default {
     const { handleRootRequest } = await import("@/lib/worker/root-handler");
     return handleRootRequest(request, env, ctx);
   },
+  async scheduled(_controller, env, ctx) {
+    if ((env as Env & { HACSEC_HRI_ENABLED?: string }).HACSEC_HRI_ENABLED !== "true") return;
+    const { collect } = await import("@/features/hri/service");
+    ctx.waitUntil(collect(env.DB));
+  },
   async queue(batch, env, ctx) {
     await handleQueueBatch(batch, env, ctx);
   },
