@@ -182,6 +182,72 @@ describe("Durable Objects Integration", () => {
       expect(result.retryAfterMs).toBe(0);
     });
 
+    it("should reserve and enforce the daily AI neuron budget", async () => {
+      const id = env.RATE_LIMITER.idFromName("ai-budget-neurons");
+      const rateLimiter = env.RATE_LIMITER.get(id);
+
+      const first = await rateLimiter.checkDailyBudget({
+        limit: 100,
+        cost: 60,
+        maxRequests: 10,
+      });
+      const rejected = await rateLimiter.checkDailyBudget({
+        limit: 100,
+        cost: 50,
+        maxRequests: 10,
+      });
+
+      expect(first.allowed).toBe(true);
+      expect(first.usedNeurons).toBe(60);
+      expect(first.remainingNeurons).toBe(40);
+      expect(rejected.allowed).toBe(false);
+      expect(rejected.reason).toBe("DAILY_NEURON_BUDGET_EXCEEDED");
+      expect(rejected.usedNeurons).toBe(60);
+    });
+
+    it("should enforce the daily AI request-count ceiling", async () => {
+      const id = env.RATE_LIMITER.idFromName("ai-budget-request-count");
+      const rateLimiter = env.RATE_LIMITER.get(id);
+
+      await rateLimiter.checkDailyBudget({
+        limit: 1_000,
+        cost: 10,
+        maxRequests: 1,
+      });
+      const rejected = await rateLimiter.checkDailyBudget({
+        limit: 1_000,
+        cost: 10,
+        maxRequests: 1,
+      });
+
+      expect(rejected.allowed).toBe(false);
+      expect(rejected.reason).toBe("DAILY_REQUEST_LIMIT_EXCEEDED");
+      expect(rejected.remainingRequests).toBe(0);
+    });
+
+    it("should reset the AI budget at midnight UTC", async () => {
+      vi.setSystemTime(new Date("2026-12-31T23:59:00.000Z"));
+      const id = env.RATE_LIMITER.idFromName("ai-budget-utc-reset");
+      const rateLimiter = env.RATE_LIMITER.get(id);
+
+      const beforeReset = await rateLimiter.checkDailyBudget({
+        limit: 100,
+        cost: 80,
+        maxRequests: 10,
+      });
+      vi.setSystemTime(new Date("2027-01-01T00:01:00.000Z"));
+      const afterReset = await rateLimiter.checkDailyBudget({
+        limit: 100,
+        cost: 30,
+        maxRequests: 10,
+      });
+
+      expect(beforeReset.usedNeurons).toBe(80);
+      expect(afterReset.allowed).toBe(true);
+      expect(afterReset.usedNeurons).toBe(30);
+      expect(afterReset.resetAt).toBe("2027-01-02T00:00:00.000Z");
+    });
+
     describe("alarm cleanup", () => {
       const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 

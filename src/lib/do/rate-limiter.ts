@@ -7,11 +7,36 @@ interface BucketState {
   lastRefill: number;
 }
 
+interface DailyBudgetState {
+  day: string;
+  used: number;
+  requests: number;
+}
+
 export type RateLimitOptions = {
   capacity: number;
   interval: Duration;
   cost?: number;
 };
+
+export type DailyBudgetOptions = {
+  limit: number;
+  cost: number;
+  maxRequests: number;
+};
+
+export type DailyBudgetResult = {
+  allowed: boolean;
+  usedNeurons: number;
+  remainingNeurons: number;
+  requests: number;
+  remainingRequests: number;
+  resetAt: string;
+  retryAfterMs: number;
+  reason?: "DAILY_NEURON_BUDGET_EXCEEDED" | "DAILY_REQUEST_LIMIT_EXCEEDED" | "COST_EXCEEDS_DAILY_BUDGET";
+};
+
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export class RateLimiter extends DurableObject {
   private state: BucketState;
@@ -23,11 +48,10 @@ export class RateLimiter extends DurableObject {
       tokens: 0,
       lastRefill: 0,
     };
-
     ctx.blockConcurrencyWhile(async () => {
-      const stored = await ctx.storage.get<BucketState>("bucket");
-      if (stored) {
-        this.state = stored;
+      const storedBucket = await ctx.storage.get<BucketState>("bucket");
+      if (storedBucket) {
+        this.state = storedBucket;
       }
     });
   }
@@ -84,6 +108,72 @@ export class RateLimiter extends DurableObject {
       remaining: Math.floor(this.state.tokens),
       retryAfterMs: 0,
     };
+  }
+
+  /**
+   * Atomically reserve an estimated amount from a fixed UTC-day budget.
+   * This is deliberately separate from the token bucket used by request throttles.
+   * The caller must reserve before making a paid/limited upstream inference call.
+   */
+  async checkDailyBudget({
+    limit,
+    cost,
+    maxRequests,
+  }: DailyBudgetOptions): Promise<DailyBudgetResult> {
+    if (
+      !Number.isSafeInteger(limit) ||
+      !Number.isSafeInteger(cost) ||
+      !Number.isSafeInteger(maxRequests) ||
+      limit <= 0 ||
+      cost <= 0 ||
+      maxRequests <= 0
+    ) {
+      throw new Error("Invalid daily budget configuration");
+    }
+
+    const now = Date.now();
+    const day = new Date(now).toISOString().slice(0, 10);
+    const resetAtMs = Date.parse(`${day}T00:00:00.000Z`) + DAY_MS;
+    const resetAt = new Date(resetAtMs).toISOString();
+    const retryAfterMs = Math.max(0, resetAtMs - now);
+
+    // Persist the reservation atomically before allowing the upstream call.
+    // If storage is unavailable the RPC rejects and the inference is not made.
+    return this.ctx.storage.transaction<DailyBudgetResult>(async (txn) => {
+      const stored = await txn.get<DailyBudgetState>("daily-budget");
+      const budget =
+        stored?.day === day ? stored : { day, used: 0, requests: 0 };
+
+      const base = {
+        usedNeurons: budget.used,
+        remainingNeurons: Math.max(0, limit - budget.used),
+        requests: budget.requests,
+        remainingRequests: Math.max(0, maxRequests - budget.requests),
+        resetAt,
+        retryAfterMs,
+      };
+      if (cost > limit) {
+        return { ...base, allowed: false, reason: "COST_EXCEEDS_DAILY_BUDGET" };
+      }
+      if (budget.requests >= maxRequests) {
+        return { ...base, allowed: false, reason: "DAILY_REQUEST_LIMIT_EXCEEDED" };
+      }
+      if (budget.used + cost > limit) {
+        return { ...base, allowed: false, reason: "DAILY_NEURON_BUDGET_EXCEEDED" };
+      }
+
+      const next = { day, used: budget.used + cost, requests: budget.requests + 1 };
+      await txn.put("daily-budget", next);
+      return {
+        allowed: true,
+        usedNeurons: next.used,
+        remainingNeurons: limit - next.used,
+        requests: next.requests,
+        remainingRequests: maxRequests - next.requests,
+        resetAt,
+        retryAfterMs: 0,
+      };
+    });
   }
 
   // 清理不活跃的数据
