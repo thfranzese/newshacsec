@@ -1,0 +1,20 @@
+import { createServerFn } from "@tanstack/react-start";
+import { z } from "zod";
+import { adminMiddleware } from "@/lib/middlewares";
+import { evaluate, type Assessment, WEIGHTS } from "./engine";
+import { collect, overview } from "./service";
+export const getHriFn=createServerFn().middleware([adminMiddleware]).handler(({context})=>overview(context.env.DB));
+export const collectHriFn=createServerFn({method:"POST"}).middleware([adminMiddleware]).handler(({context})=>collect(context.env.DB));
+const note=z.object({score:z.number().min(0).max(100),reason:z.string().trim().min(3).max(500)});
+const assessment=z.object(Object.fromEntries(Object.keys(WEIGHTS).map(k=>[k,note])) as Record<keyof typeof WEIGHTS,typeof note>);
+const gate=z.object({verified:z.boolean(),primarySources:z.array(z.string().url()).max(10),duplicate:z.boolean(),confidential:z.boolean(),falseInformation:z.boolean(),socialOnly:z.boolean()});
+export const reviewHriFn=createServerFn({method:"POST"}).middleware([adminMiddleware]).inputValidator(z.object({id:z.number().int().positive(),scores:assessment,penalties:z.array(z.object({points:z.number().min(0).max(100),reason:z.string().trim().min(3).max(500)})).max(10),gate,decisionReason:z.string().trim().min(10).max(1000),eventAt:z.string().datetime().nullable(),category:z.string().trim().min(3).max(100),facts:z.string().trim().min(10).max(3000),impact:z.string().trim().min(10).max(2000),recommendations:z.string().trim().min(10).max(2000)})).handler(async({context,data})=>{
+  const row=await context.env.DB.prepare("SELECT dedup_status,status FROM hacsec_hri_candidates WHERE id=?").bind(data.id).first<{dedup_status:string;status:string}>();
+  if(!row)throw new Error("Candidate not found");
+  if(row.dedup_status==="EXACT")throw new Error("Exact duplicate");
+  const result=evaluate(data.scores as Assessment,data.penalties,data.gate);
+  const record={version:"HRI-1.0",...data,...result,reviewer:context.session.user.id,reviewedAt:new Date().toISOString()};
+  const saved=await context.env.DB.prepare("UPDATE hacsec_hri_candidates SET assessment_json=?,hri=?,reviewer=?,reviewed_at=unixepoch(),event_at=?,status=? WHERE id=? AND status=?").bind(JSON.stringify(record),result.hri,context.session.user.id,data.eventAt,result.destination,data.id,row.status).run();
+  if(!saved.meta.changes)throw new Error("Concurrent review: reload");
+  return result;
+});
