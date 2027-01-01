@@ -1,4 +1,4 @@
-import { Link, useRouteContext } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 import { Search, UserIcon } from "lucide-react";
 import { useEffect, useState } from "react";
 import { ThemeToggle } from "@/components/common/theme-toggle";
@@ -19,7 +19,6 @@ export function Navbar({
   navOptions,
   isLoading,
 }: NavbarProps) {
-  const { siteConfig } = useRouteContext({ from: "__root__" });
   const [isScrolled, setIsScrolled] = useState(false);
 
   useEffect(() => {
@@ -42,9 +41,7 @@ export function Navbar({
         <div className="max-w-3xl mx-auto w-full px-6 md:px-0 flex items-center justify-between">
           {/* Left: Brand */}
           <Link to="/" className="group select-none">
-            <span className="font-serif text-xl font-bold tracking-tighter text-foreground transition-colors group-hover:text-muted-foreground">
-              [ {siteConfig.theme.default.navBarName} ]
-            </span>
+            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
           </Link>
 
           {/* Center: Main Nav */}
