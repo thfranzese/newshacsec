@@ -68,7 +68,7 @@ export function Navbar({
             to="/"
             className="fuwari-expand-animation rounded-lg h-13 px-5 font-bold active:scale-95 flex items-center"
           >
-            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
+            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[104px] sm:w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
           </Link>
 
           <nav className="hidden md:flex items-center gap-1">

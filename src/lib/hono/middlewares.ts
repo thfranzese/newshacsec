@@ -71,14 +71,13 @@ export const cacheMiddleware = createMiddleware(async (c, next) => {
 
   const path = c.req.path;
 
-  // 排除需要 session 的 API（如 /api/auth, /api/send）
-  // 但包含 public API（/api/posts, /api/post, /api/tags, /api/search）
-  const EXCLUDED_PREFIXES = ["/api/auth", "/api/send"];
-  if (EXCLUDED_PREFIXES.some((prefix) => path.startsWith(prefix))) {
-    return next();
-  }
+  // Locale and session-sensitive HTML must not share a URL-only cache.
+  const publicApi = /^\/api\/(posts(?:\/|$)|post\/|tags(?:\/|$)|search(?:\/|$))/.test(path);
+  const publicDocument = ["/rss.xml", "/atom.xml", "/feed.json", "/sitemap.xml", "/robots.txt", "/site.webmanifest"].includes(path);
+  if ((!publicApi && !publicDocument) || c.req.header("Authorization") || c.req.header("Cookie")) return next();
 
-  // 缓存响应逻辑
+  // Public, anonymous responses only.
+
   const cache = (caches as unknown as { default: Cache }).default;
 
   const cachedResponse = await cache.match(c.req.raw);
@@ -142,6 +141,7 @@ export const shieldMiddleware = createMiddleware(async (c, next) => {
     // 静态资源
     path.startsWith("/assets/") ||
     path.startsWith("/favicon") ||
+    path === "/hacsec-logo.png" ||
     SHIELD_ALLOWED_PATHS.has(path) ||
     path.startsWith("/apple-touch-icon") ||
     path.startsWith("/web-app-manifest") ||

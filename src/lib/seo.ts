@@ -62,9 +62,11 @@ export function buildArticleJsonLd({
       "@id": canonicalHref,
     },
     author: {
-      "@type": "Person",
+      "@type": "Organization",
       name: authorName,
+      url: "https://hacsec.com/en/company/",
     },
+    publisher: { "@type": "Organization", name: "HACSEC", url: "https://hacsec.com", logo: { "@type": "ImageObject", url: "https://news.hacsec.com/hacsec-logo.png" } },
     dateModified: new Date(post.updatedAt).toISOString(),
   };
 
@@ -81,5 +83,5 @@ export function buildArticleJsonLd({
     jsonLd.keywords = keywords;
   }
 
-  return JSON.stringify(jsonLd);
+  return JSON.stringify(jsonLd).replace(/</g, "\\u003c");
 }

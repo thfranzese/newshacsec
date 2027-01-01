@@ -1,77 +1,48 @@
-import { ChevronDown, Languages } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { m } from "@/paraglide/messages";
 import { getLocale, setLocale } from "@/paraglide/runtime";
 
+const options = [
+  { code: "pt", label: "Português" },
+  { code: "en", label: "English" },
+  { code: "es", label: "Español" },
+] as const;
+
 export function LanguageSwitcher({ className = "" }: { className?: string }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-
-  const currentLocale = getLocale();
-
-  const handleLanguageChange = (locale: "zh" | "en") => {
-    setLocale(locale);
-  };
-
+  const [open, setOpen] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
+  const locale = getLocale();
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (
-        dropdownRef.current &&
-        !dropdownRef.current.contains(event.target as Node)
-      ) {
-        setIsOpen(false);
-      }
+    const outside = (event: PointerEvent) => {
+      if (!root.current?.contains(event.target as Node)) setOpen(false);
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
-
+    const escape = (event: KeyboardEvent) => {
+      if (event.key === "Escape" && open) { setOpen(false); button.current?.focus(); }
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [open]);
   return (
-    <div
-      className={`relative flex items-center justify-center ${className}`}
-      ref={dropdownRef}
-    >
-      <button
-        type="button"
-        onClick={() => setIsOpen(!isOpen)}
-        className="flex items-center justify-center w-full h-full text-muted-foreground hover:text-foreground transition-colors group"
-        aria-label={m.common_switch_language()}
-      >
-        <Languages
-          size={18}
-          strokeWidth={1.5}
-          className="group-hover:scale-110 transition-transform"
-        />
-        <ChevronDown
-          size={12}
-          className={`ml-1 opacity-70 transition-transform duration-200 ${isOpen ? "rotate-180" : ""}`}
-        />
+    <div className={`relative flex items-center justify-center ${className}`} ref={root}>
+      <button ref={button} type="button" onClick={() => setOpen(v => !v)}
+        aria-label={m.common_switch_language()} aria-expanded={open}
+        className="flex h-full w-full items-center justify-center gap-1 text-xs font-medium tracking-wide text-muted-foreground hover:text-foreground">
+        {locale.toUpperCase()} <ChevronDown size={12} aria-hidden="true" />
       </button>
-
-      {isOpen && (
-        <div className="absolute top-full right-0 mt-2 w-32 bg-popover border border-border/30 z-50 py-1 animate-in fade-in zoom-in-95 duration-200 rounded-md shadow-lg overflow-hidden">
-          <button
-            onClick={() => handleLanguageChange("zh")}
-            className={`w-full text-left px-4 py-2 text-sm transition-colors ${
-              currentLocale === "zh"
-                ? "text-foreground bg-accent/50 font-medium"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
-            }`}
-          >
-            中文
-          </button>
-          <button
-            onClick={() => handleLanguageChange("en")}
-            className={`w-full text-left px-4 py-2 text-sm transition-colors ${
-              currentLocale === "en"
-                ? "text-foreground bg-accent/50 font-medium"
-                : "text-muted-foreground hover:text-foreground hover:bg-accent/30"
-            }`}
-          >
-            English
-          </button>
-        </div>
-      )}
+      {open && <div className="absolute right-0 top-full z-50 mt-2 min-w-36 rounded-md border border-border bg-popover p-1 text-popover-foreground shadow-lg">
+        {options.map(option => <button key={option.code} type="button" lang={option.code}
+          aria-pressed={locale === option.code}
+          onClick={() => { setOpen(false); setLocale(option.code); }}
+          className={`block w-full rounded px-3 py-2 text-left text-sm hover:bg-accent ${locale === option.code ? "font-semibold bg-accent" : ""}`}>
+          {option.label}
+        </button>)}
+      </div>}
     </div>
   );
 }

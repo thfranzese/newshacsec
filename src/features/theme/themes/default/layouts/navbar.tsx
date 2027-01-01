@@ -35,22 +35,22 @@ export function Navbar({
         className={`fixed top-0 left-0 right-0 z-40 flex items-center transition-all duration-500 ${
           isScrolled
             ? "bg-background/80 backdrop-blur-md border-b border-border/40 py-4 shadow-sm"
-            : "bg-transparent border-transparent py-8"
+            : "bg-background/95 border-b border-border/40 py-5"
         }`}
       >
         <div className="max-w-3xl mx-auto w-full px-6 md:px-0 flex items-center justify-between">
           {/* Left: Brand */}
           <Link to="/" className="group select-none">
-            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
+            <img src="/hacsec-logo.png" alt="HACSEC" width={360} height={71} className="w-[104px] sm:w-[132px] md:w-[152px] h-auto shrink-0 dark:invert" />
           </Link>
 
           {/* Center: Main Nav */}
-          <nav className="hidden lg:flex items-center gap-8">
+          <nav className="hidden lg:flex items-center gap-6">
             {navOptions.map((option) => (
               <Link
                 key={option.id}
                 to={option.to}
-                className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground/60 hover:text-foreground transition-colors"
+                className="text-[11px] font-medium uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors"
                 activeProps={{
                   className: "!text-foreground",
                 }}
@@ -61,10 +61,10 @@ export function Navbar({
           </nav>
 
           {/* Right: Actions */}
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2 sm:gap-4">
             <div className="flex items-center gap-1">
               <ThemeToggle />
-              <LanguageSwitcher className="text-muted-foreground hover:text-foreground h-8 w-8" />
+              <LanguageSwitcher className="text-muted-foreground hover:text-foreground h-10 w-12" />
               <Link
                 to="/search"
                 className="text-muted-foreground hover:text-foreground h-8 w-8 flex items-center justify-center transition-colors"
@@ -133,7 +133,7 @@ export function Navbar({
           </div>
         </div>
       </header>
-      <div className="h-32"></div>
+      <div className="h-24"></div>
     </>
   );
 }
